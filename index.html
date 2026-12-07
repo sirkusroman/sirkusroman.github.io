@@ -33,13 +33,23 @@ html,body{margin:0;height:100%;background:#0b0b0d;overflow:hidden}
 <div id="splash"><img src="splash.png" alt="Sirkus Roman"><div class="bar"><i></i></div><p>Loading…</p></div>
 <div id="off"><div>📡 No internet connection</div><button onclick="location.reload()">Try again</button></div>
 <div id="inst"><img src="icon-192.png" alt=""><div class="t"><b>Install Sirkus Roman</b><small id="instTxt">Open it like an app, full screen.</small></div><button id="instBtn">Install</button><button class="x" id="instX">✕</button></div>
-<iframe id="app" title="Sirkus Roman" allow="clipboard-write; web-share"></iframe>
+<iframe id="app" title="Sirkus Roman" credentialless allow="clipboard-write; web-share"></iframe>
 <script>
 const APP = 'https://script.google.com/macros/s/AKfycbzrxOyVmkQjYfqiErEGmfDSCal2bVzQyNcWO1HPrUhCHrCFTvPsf8DRO9CbP5NDNuZq6Q/exec';
 const f = document.getElementById('app'), sp = document.getElementById('splash');
 if (!navigator.onLine) document.getElementById('off').style.display = 'flex';
 f.addEventListener('load', () => setTimeout(() => sp.classList.add('gone'), 300));
 setTimeout(() => sp.classList.add('gone'), 12000);
+/* App dibuka tanpa cookie Google (menghindari error "tidak dapat membuka file" kalau HP login ke beberapa akun Google).
+   PIN & pengaturan app disimpan di sini dan dikirim balik ke app setiap kali dibuka. */
+const keep = k => /^fcd_/.test(k);
+addEventListener('message', e => {
+  if (!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin) || !e.data) return;
+  const d = e.data;
+  if (d.sr === 'hello') { const items = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (keep(k)) items[k] = localStorage.getItem(k); } e.source.postMessage({sr: 'store', items}, e.origin); }
+  else if (d.sr === 'set' && keep(d.k)) { try { localStorage.setItem(d.k, d.v); } catch (x) {} }
+  else if (d.sr === 'del' && keep(d.k)) localStorage.removeItem(d.k);
+});
 f.src = APP;
 /* Install banner: Android = one-tap Install button; iPhone = short Share → Add to Home Screen guide. Hidden once installed. */
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
