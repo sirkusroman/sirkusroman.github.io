@@ -27,12 +27,20 @@ html,body{margin:0;height:100%;background:#0b0b0d;overflow:hidden}
 #inst{display:none;position:fixed;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:4;background:#1d1d22;border:1px solid #e11d2e;border-radius:14px;padding:12px 14px;color:#eee;font:14px system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.6);align-items:center;gap:10px}
 #inst img{width:44px;height:44px;border-radius:10px}#inst .t{flex:1;line-height:1.35}#inst b{display:block}#inst small{color:#9aa}
 #inst button{background:#e11d2e;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-size:14px;font-weight:600}#inst .x{background:none;color:#888;padding:6px;font-size:18px}
+#iab{display:none;position:fixed;inset:0;z-index:5;background:#0b0b0d;color:#e8eaed;font:15px system-ui,sans-serif;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;gap:14px}
+#iab img{width:56vw;max-width:220px}#iab h2{margin:6px 0 0;font-size:21px;color:#fff}#iab p{margin:0;color:#9aa1ad;line-height:1.45;max-width:320px}
+#iab a,#iab button{display:block;width:100%;max-width:300px;box-sizing:border-box;border:0;border-radius:12px;padding:13px 16px;font:700 16px system-ui,sans-serif;text-decoration:none}
+#iab .go{background:#e11d2e;color:#fff}#iab .cp{background:#1d1d22;color:#e8eaed;border:1px solid #33333c}
+#iab .st{background:#17171c;border:1px solid #2a2a33;border-radius:12px;padding:12px 14px;font-size:13.5px;color:#c9ced8;max-width:300px;line-height:1.5}#iab .st b{color:#fff}
 </style>
 </head>
 <body>
 <div id="splash"><img src="splash.png" alt="Sirkus Roman"><div class="bar"><i></i></div><p>Loading…</p></div>
 <div id="off"><div>📡 No internet connection</div><button onclick="location.reload()">Try again</button></div>
 <div id="inst"><img src="icon-192.png" alt=""><div class="t"><b>Install Sirkus Roman</b><small id="instTxt">Open it like an app, full screen.</small></div><button id="instBtn">Install</button><button class="x" id="instX">✕</button></div>
+<div id="iab"><img src="splash.png" alt="Sirkus Roman"><h2>Open in your browser</h2><p>The Sirkus Roman app can't run or be installed inside the Instagram / in-app browser.</p>
+<a class="go" id="iabGo" href="#">Open in browser</a><button class="cp" id="iabCp">Copy link</button>
+<div class="st" id="iabSt">Or tap <b>•••</b> (top right) → <b>Open in external browser</b></div></div>
 <iframe id="app" title="Sirkus Roman" credentialless allow="clipboard-write; web-share"></iframe>
 <script>
 const APP = 'https://script.google.com/macros/s/AKfycbzrxOyVmkQjYfqiErEGmfDSCal2bVzQyNcWO1HPrUhCHrCFTvPsf8DRO9CbP5NDNuZq6Q/exec';
@@ -50,12 +58,21 @@ addEventListener('message', e => {
   else if (d.sr === 'set' && keep(d.k)) { try { localStorage.setItem(d.k, d.v); } catch (x) {} }
   else if (d.sr === 'del' && keep(d.k)) localStorage.removeItem(d.k);
 });
-f.src = APP;
+/* In-app browsers (Instagram, Facebook, TikTok, etc.) cannot run or install the app: show a screen that sends people to their real browser. */
+const UA = navigator.userAgent, IOS = /iphone|ipad|ipod/i.test(UA);
+const INAPP = /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger|Line\/|TikTok|musical_ly|Bytedance|Snapchat|Twitter|LinkedInApp|Threads/i.test(UA);
+if (INAPP) {
+  const go = document.getElementById('iabGo'), st = document.getElementById('iabSt');
+  if (IOS) { go.textContent = 'Open in Safari'; go.href = 'x-safari-https://sirkusroman.github.io/'; }
+  else { go.textContent = 'Open in Chrome'; go.href = 'intent://sirkusroman.github.io/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fsirkusroman.github.io%2F;end'; st.innerHTML = 'Or tap <b>⋮</b> (top right) → <b>Open in Chrome</b>'; }
+  document.getElementById('iabCp').onclick = async e => { try { await navigator.clipboard.writeText('https://sirkusroman.github.io/'); } catch (x) { const t = document.createElement('textarea'); t.value = 'https://sirkusroman.github.io/'; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); } e.target.textContent = 'Link copied ✓ Paste it in ' + (IOS ? 'Safari' : 'Chrome'); };
+  sp.classList.add('gone'); document.getElementById('iab').style.display = 'flex';
+} else f.src = APP;
 /* Install banner: Android = one-tap Install button; iPhone = short Share → Add to Home Screen guide. Hidden once installed. */
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const ib = document.getElementById('inst'), it = document.getElementById('instTxt'), bt = document.getElementById('instBtn');
 let later = 0; try { later = +localStorage.getItem('sr_inst_later') || 0; } catch (e) {}
-const show = () => { if (!standalone && Date.now() - later > 3 * 864e5) setTimeout(() => ib.style.display = 'flex', 2500); };
+const show = () => { if (INAPP) return; if (!standalone && Date.now() - later > 3 * 864e5) setTimeout(() => ib.style.display = 'flex', 2500); };
 let deferred = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; show(); });
 bt.onclick = async () => { if (deferred) { deferred.prompt(); await deferred.userChoice; deferred = null; ib.style.display = 'none'; } };
